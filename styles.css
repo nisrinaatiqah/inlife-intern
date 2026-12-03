@@ -167,3 +167,6 @@ body{background-color:var(--paper);background-image:radial-gradient(ellipse at 8
   .modal{padding:27px 21px;border-radius:18px}
   .modal h2{font-size:26px}
 }
+.footer-credit{padding:0 0 20px;text-align:center;color:#89958d;font-size:12px;letter-spacing:.01em}
+.footer-credit span{display:inline-block;margin:0 3px;vertical-align:-1px}
+@media(max-width:620px){.footer-credit{font-size:11px;padding-bottom:16px}}

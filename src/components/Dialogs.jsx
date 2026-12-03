@@ -31,7 +31,7 @@ export function PaymentDialog({ order, onClose, onPaymentResult }) {
       setMessage('Halaman pembayaran belum siap. Coba lagi atau hubungi admin.');
     }
   };
-  return <Modal onClose={onClose}><div className="modal-kicker">PEMBAYARAN · MIDTRANS</div><h2>Lanjutkan pembayaran</h2><p className="modal-lead">Pembayaran ini tidak menggunakan uang sungguhan. Pesanan dan saldo hanya berubah setelah backend menerima dan memverifikasi konfirmasi pembayaran.</p><div className="order-summary"><span>{order.productName}<small> · bonus {order.bonusVotes} suara setelah pesanan diterima</small></span><b>Rp{order.price.toLocaleString('id-ID')}</b></div><button className="button button-lime full-button" onClick={startPayment}>Buka halaman pembayaran <span>↗</span></button>{message && <p className="payment-message" role="status">{message}</p>}<DemoNote>Jangan lanjutkan pembayaran melalui aplikasi atau bank sungguhan. Gunakan simulator pembayaran Midtrans.</DemoNote></Modal>;
+  return <Modal onClose={onClose}><div className="modal-kicker">PEMBAYARAN · MIDTRANS</div><h2>Lanjutkan pembayaran</h2><p className="modal-lead">Pembayaran ini tidak menggunakan uang sungguhan. Pesanan dan saldo hanya berubah setelah backend menerima dan memverifikasi konfirmasi pembayaran.</p><div className="order-summary"><span>{order.productName}<small> · bonus {order.bonusVotes} suara setelah pesanan diterima</small></span><b>Rp{order.price.toLocaleString('id-ID')}</b></div><button className="button button-lime full-button" onClick={startPayment}>Buka halaman pembayaran <span>↗</span></button>{message && <p className="payment-message" role="status">{message}</p>}</Modal>;
 }
 
 export function ProductDialog({ products, midtransEnabled, onClose, onOrder }) {
