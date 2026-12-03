@@ -20,6 +20,12 @@ async function initializePostgres() {
       id uuid PRIMARY KEY, full_name text NOT NULL, email text NOT NULL UNIQUE,
       password_hash text NOT NULL, password_salt text NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
     );
+    CREATE TABLE IF NOT EXISTS password_reset_tokens (
+      id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      token_hash text NOT NULL UNIQUE, expires_at timestamptz NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now(), used_at timestamptz
+    );
+    CREATE INDEX IF NOT EXISTS password_reset_user_created_idx ON password_reset_tokens(user_id, created_at DESC);
     CREATE TABLE IF NOT EXISTS products (
       id text PRIMARY KEY, name text NOT NULL, price integer NOT NULL CHECK (price >= 0),
       bonus_votes integer NOT NULL CHECK (bonus_votes >= 0), active boolean NOT NULL DEFAULT true
@@ -108,6 +114,66 @@ export async function createUser({ fullName, email, passwordHash, passwordSalt }
   }
   updateStore((current) => ({ ...current, users: [...current.users, user] }));
   return user;
+}
+
+export async function createPasswordReset(email, tokenHash, expiresAt) {
+  if (databaseUrl) {
+    const db = getPool();
+    const user = (await db.query('SELECT id FROM users WHERE email=$1', [email])).rows[0];
+    if (!user) return false;
+    const recent = (await db.query('SELECT created_at FROM password_reset_tokens WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1', [user.id])).rows[0];
+    if (recent && Date.now() - new Date(recent.created_at).getTime() < 60_000) return false;
+    await db.query('UPDATE password_reset_tokens SET used_at=COALESCE(used_at,now()) WHERE user_id=$1 AND used_at IS NULL', [user.id]);
+    await db.query('INSERT INTO password_reset_tokens (id,user_id,token_hash,expires_at) VALUES ($1,$2,$3,$4)', [randomUUID(), user.id, tokenHash, expiresAt]);
+    return true;
+  }
+  let created = false;
+  updateStore((current) => {
+    const user = current.users.find((item) => item.email === email);
+    if (!user) return current;
+    const resets = current.passwordResetTokens || [];
+    const recent = resets.find((item) => item.userId === user.id && !item.usedAt);
+    if (recent && Date.now() - new Date(recent.createdAt).getTime() < 60_000) return current;
+    const now = new Date().toISOString();
+    created = true;
+    return {
+      ...current,
+      passwordResetTokens: [
+        ...resets.filter((item) => item.userId !== user.id),
+        { id: randomUUID(), userId: user.id, tokenHash, expiresAt, createdAt: now, usedAt: null },
+      ],
+    };
+  });
+  return created;
+}
+
+export async function consumePasswordReset(tokenHash, passwordHash, passwordSalt) {
+  if (databaseUrl) {
+    const db = getPool();
+    const client = await db.connect();
+    try {
+      await client.query('BEGIN');
+      const reset = (await client.query('SELECT id,user_id FROM password_reset_tokens WHERE token_hash=$1 AND used_at IS NULL AND expires_at>now() FOR UPDATE', [tokenHash])).rows[0];
+      if (!reset) { await client.query('ROLLBACK'); return false; }
+      await client.query('UPDATE users SET password_hash=$2,password_salt=$3 WHERE id=$1', [reset.user_id, passwordHash, passwordSalt]);
+      await client.query('UPDATE password_reset_tokens SET used_at=now() WHERE user_id=$1 AND used_at IS NULL', [reset.user_id]);
+      await client.query('COMMIT');
+      return true;
+    } catch (error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
+  }
+  let consumed = false;
+  updateStore((current) => {
+    const reset = (current.passwordResetTokens || []).find((item) => item.tokenHash === tokenHash && !item.usedAt && new Date(item.expiresAt).getTime() > Date.now());
+    if (!reset) return current;
+    const now = new Date().toISOString();
+    consumed = true;
+    return {
+      ...current,
+      users: current.users.map((user) => user.id === reset.userId ? { ...user, passwordHash, passwordSalt } : user),
+      passwordResetTokens: current.passwordResetTokens.map((item) => item.userId === reset.userId ? { ...item, usedAt: now } : item),
+    };
+  });
+  return consumed;
 }
 
 export async function listProducts() {

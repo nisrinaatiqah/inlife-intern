@@ -4,7 +4,7 @@ import { createHash, createHmac, randomBytes, randomUUID, scrypt as scryptCallba
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import {
-  castVote, createOrder, createUser, findOrder, findUserByEmail, findUserById,
+  castVote, consumePasswordReset, createOrder, createPasswordReset, createUser, findOrder, findUserByEmail, findUserById,
   getMe, getVoting, initializeRepository, listProducts, markOrderReceived, saveSnap,
   updatePaymentStatus,
 } from './repository.js';
@@ -86,6 +86,25 @@ function safeUser(user) { return { id: user.id, fullName: user.fullName, email: 
 
 async function passwordDigest(password, salt) {
   return (await scrypt(password, salt, 64)).toString('hex');
+}
+
+async function sendPasswordResetEmail(to, resetUrl) {
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: process.env.EMAIL_FROM,
+      to: [to],
+      subject: 'Reset password SuaraKita',
+      html: `<p>Kami menerima permintaan untuk mengatur ulang password akun SuaraKita.</p><p><a href="${resetUrl}">Atur ulang password</a></p><p>Tautan ini berlaku 30 menit dan hanya dapat digunakan sekali. Jika kamu tidak meminta reset password, abaikan email ini.</p>`,
+      text: `Atur ulang password SuaraKita melalui tautan berikut (berlaku 30 menit): ${resetUrl}. Jika kamu tidak meminta reset password, abaikan email ini.`,
+    }),
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    console.error('Password reset email delivery failed:', response.status, result.message || result.name || 'provider error');
+    throw Object.assign(new Error('Email reset password gagal dikirim.'), { status: 502 });
+  }
 }
 
 function validEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
@@ -172,6 +191,43 @@ export async function handleRequest(request, response) {
         if (error.code === '23505') return json(response, 409, { error: 'Email sudah terdaftar. Silakan masuk.' });
         throw error;
       }
+    }
+
+    if (method === 'POST' && url.pathname === '/api/auth/forgot-password') {
+      if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) {
+        return json(response, 503, { error: 'Layanan reset password belum dikonfigurasi. Hubungi admin.' });
+      }
+      const body = await readBody(request);
+      const email = String(body.email || '').trim().toLowerCase();
+      const genericMessage = 'Jika email terdaftar, tautan reset password akan dikirim.';
+      if (!validEmail(email) || email.length > 254) return json(response, 200, { message: genericMessage });
+
+      const token = randomBytes(32).toString('base64url');
+      const tokenHash = createHash('sha256').update(token).digest('hex');
+      const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+      const resetCreated = await createPasswordReset(email, tokenHash, expiresAt);
+      if (resetCreated) {
+        const appOrigin = process.env.APP_URL || request.headers.origin;
+        const resetUrl = new URL('/', appOrigin);
+        resetUrl.searchParams.set('reset', token);
+        try { await sendPasswordResetEmail(email, resetUrl.toString()); }
+        catch { /* Return the same response for all addresses to avoid account discovery. */ }
+      }
+      return json(response, 200, { message: genericMessage });
+    }
+
+    if (method === 'POST' && url.pathname === '/api/auth/reset-password') {
+      const body = await readBody(request);
+      const token = String(body.token || '');
+      const password = String(body.password || '');
+      if (password.length < 8 || password.length > 128) return json(response, 400, { error: 'Password harus terdiri dari 8–128 karakter.' });
+      if (token.length < 32 || token.length > 128) return json(response, 400, { error: 'Tautan reset tidak valid atau kedaluwarsa. Minta tautan baru.' });
+      const tokenHash = createHash('sha256').update(token).digest('hex');
+      const salt = randomBytes(16).toString('hex');
+      const passwordHash = await passwordDigest(password, salt);
+      const reset = await consumePasswordReset(tokenHash, passwordHash, salt);
+      if (!reset) return json(response, 400, { error: 'Tautan reset tidak valid atau kedaluwarsa. Minta tautan baru.' });
+      return json(response, 200, { message: 'Password berhasil diatur ulang. Silakan masuk kembali.' }, { 'Set-Cookie': expiredCookieHeader() });
     }
 
     if (method === 'POST' && url.pathname === '/api/auth/login') {

@@ -170,3 +170,5 @@ body{background-color:var(--paper);background-image:radial-gradient(ellipse at 8
 .footer-credit{padding:0 0 20px;text-align:center;color:#89958d;font-size:12px;letter-spacing:.01em}
 .footer-credit span{display:inline-block;margin:0 3px;vertical-align:-1px}
 @media(max-width:620px){.footer-credit{font-size:11px;padding-bottom:16px}}
+.auth-forgot{justify-self:end;border:0;background:transparent;padding:0;color:#42765e;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.auth-forgot:hover,.auth-switch button:hover{color:#244e3c}

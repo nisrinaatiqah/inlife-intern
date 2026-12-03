@@ -13,6 +13,7 @@ const seed = {
     { id: 'community', name: 'Komunitas', candidates: [{ id: 'baca', name: 'Baca Bareng Sby', detail: 'Bertukar cerita lewat buku', emoji: '📚', votes: 220 }, { id: 'musik', name: 'Ruang Musik Lokal', detail: 'Panggung untuk talenta lokal', emoji: '🎸', votes: 191 }, { id: 'hijau', name: 'Surabaya Lebih Hijau', detail: 'Aksi kecil untuk kota kita', emoji: '🌱', votes: 172 }] },
   ],
   users: [],
+  passwordResetTokens: [],
   orders: [],
   ledger: [],
   votes: [],
@@ -27,7 +28,7 @@ function ensureStore() {
 export function readStore() {
   ensureStore();
   const saved = JSON.parse(fs.readFileSync(storePath, 'utf8'));
-  return { ...seed, ...saved, users: saved.users || [], orders: saved.orders || [], ledger: saved.ledger || [], votes: saved.votes || [] };
+  return { ...seed, ...saved, users: saved.users || [], passwordResetTokens: saved.passwordResetTokens || [], orders: saved.orders || [], ledger: saved.ledger || [], votes: saved.votes || [] };
 }
 
 export function updateStore(update) {

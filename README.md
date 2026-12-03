@@ -21,9 +21,12 @@ Buka `http://127.0.0.1:5173`. Tanpa `DATABASE_URL`, server lokal memakai `server
 Salin `.env.example` ke `.env`, lalu isi:
 
 - `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, dan `MIDTRANS_SIGNATURE_KEY` dari mode Sandbox.
+- `RESEND_API_KEY` dan `EMAIL_FROM` untuk email reset password. `EMAIL_FROM` harus memakai alamat/domain pengirim yang sudah diverifikasi di Resend.
 - `DATABASE_URL` dengan connection string PostgreSQL. Untuk Vercel + Supabase, gunakan URI **Transaction pooler** dari menu Connect Supabase.
 - `SESSION_SECRET` dengan nilai acak panjang.
 - `APP_URL` dengan origin website.
+
+Alur lupa password menggunakan Resend. Token reset disimpan sebagai hash, hanya dapat digunakan sekali, dan kedaluwarsa setelah 30 menit. Pengiriman email aktif setelah `RESEND_API_KEY` dan `EMAIL_FROM` yang sudah diverifikasi ditambahkan ke environment deployment.
 
 Server hanya memanggil endpoint Midtrans Sandbox. Kunci Server tidak dikirim ke browser. Frontend membuka Snap memakai Client Key dan token transaksi dari API. Callback Snap di browser hanya memicu pengecekan; backend mengubah status berdasarkan webhook dengan signature SHA-512 tervalidasi, order ID, dan nominal yang cocok. Tidak ada uang sungguhan di transaksi Sandbox; jangan membayar referensi Sandbox dari bank/aplikasi sungguhan.
 

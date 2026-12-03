@@ -6,14 +6,83 @@ function Modal({ children, onClose, className = '' }) {
 
 function DemoNote({ children }) { return <div className="demo-note"><span>ⓘ</span><span>{children}</span></div>; }
 
-export function AuthDialog({ mode, error, onClose, onModeChange, onSubmit }) {
+export function AuthDialog({ mode, error, onClose, onModeChange, onSubmit, onForgotPassword }) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const submit = (event) => { event.preventDefault(); onSubmit({ fullName, email, password }); };
-  return <Modal onClose={onClose}><div className="modal-kicker">AKUN SUARAKITA</div><h2>{mode === 'register' ? 'Buat akun' : 'Masuk ke akun'}</h2><p className="modal-lead">Masuk untuk membuat pesanan, menyimpan saldo, dan memberikan suara.</p><form className="auth-form" onSubmit={submit}>{mode === 'register' && <label>Nama lengkap<input autoComplete="name" required minLength="2" maxLength="80" value={fullName} onChange={(event) => setFullName(event.target.value)} /></label>}<label>Email<input type="email" autoComplete="email" required maxLength="254" value={email} onChange={(event) => setEmail(event.target.value)} /></label><label>Password<input type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} required minLength={mode === 'register' ? 8 : 1} maxLength="128" value={password} onChange={(event) => setPassword(event.target.value)} /></label>{error && <p className="form-error" role="alert">{error}</p>}<button className="button button-dark full-button" type="submit">{mode === 'register' ? 'Daftar' : 'Masuk'} <span>→</span></button></form><p className="auth-switch">{mode === 'register' ? 'Sudah punya akun?' : 'Belum punya akun?'} <button onClick={() => onModeChange(mode === 'register' ? 'login' : 'register')}>{mode === 'register' ? 'Masuk' : 'Daftar'}</button></p></Modal>;
+  return (
+    <Modal onClose={onClose}>
+      <div className="modal-kicker">AKUN SUARAKITA</div>
+      <h2>{mode === 'register' ? 'Buat akun' : 'Masuk ke akun'}</h2>
+      <p className="modal-lead">Masuk untuk membuat pesanan, menyimpan saldo, dan memberikan suara.</p>
+      <form className="auth-form" onSubmit={submit}>
+        {mode === 'register' && <label>Nama lengkap<input autoComplete="name" required minLength="2" maxLength="80" value={fullName} onChange={(event) => setFullName(event.target.value)} /></label>}
+        <label>Email<input type="email" autoComplete="email" required maxLength="254" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+        <label>Password<input type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} required minLength={mode === 'register' ? 8 : 1} maxLength="128" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+        {mode === 'login' && <button className="auth-forgot" type="button" onClick={onForgotPassword}>Lupa password?</button>}
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="button button-dark full-button" type="submit">{mode === 'register' ? 'Daftar' : 'Masuk'} <span>→</span></button>
+      </form>
+      <p className="auth-switch">{mode === 'register' ? 'Sudah punya akun?' : 'Belum punya akun?'} <button onClick={() => onModeChange(mode === 'register' ? 'login' : 'register')}>{mode === 'register' ? 'Masuk' : 'Daftar'}</button></p>
+    </Modal>
+  );
 }
 
+export function ForgotPasswordDialog({ onClose, onBack, onSubmit }) {
+  const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const submit = async (event) => {
+    event.preventDefault(); setError(''); setMessage(''); setSubmitting(true);
+    try { const result = await onSubmit(email); setMessage(result.message); }
+    catch (caught) { setError(caught.message); }
+    finally { setSubmitting(false); }
+  };
+  return (
+    <Modal onClose={onClose}>
+      <div className="modal-kicker">PEMULIHAN AKUN</div>
+      <h2>Lupa password?</h2>
+      <p className="modal-lead">Masukkan email akunmu. Jika terdaftar, kami kirim tautan untuk membuat password baru.</p>
+      <form className="auth-form" onSubmit={submit}>
+        <label>Email<input type="email" autoComplete="email" required maxLength="254" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        {message && <p className="payment-message" role="status">{message}</p>}
+        <button className="button button-dark full-button" type="submit" disabled={submitting}>{submitting ? 'Mengirim…' : 'Kirim tautan reset'}</button>
+      </form>
+      <p className="auth-switch"><button onClick={onBack}>Kembali ke masuk</button></p>
+    </Modal>
+  );
+}
+
+export function ResetPasswordDialog({ token, onClose, onSubmit }) {
+  const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const submit = async (event) => {
+    event.preventDefault(); setError('');
+    if (password !== confirmation) { setError('Konfirmasi password belum sama.'); return; }
+    setSubmitting(true);
+    try { await onSubmit(token, password); setDone(true); }
+    catch (caught) { setError(caught.message); }
+    finally { setSubmitting(false); }
+  };
+  return (
+    <Modal onClose={onClose}>
+      <div className="modal-kicker">PEMULIHAN AKUN</div>
+      <h2>{done ? 'Password diperbarui' : 'Buat password baru'}</h2>
+      {done ? <><p className="modal-lead">Password akunmu berhasil diubah. Silakan masuk dengan password baru.</p><button className="button button-dark full-button" onClick={onClose}>Kembali ke masuk</button></> : <form className="auth-form" onSubmit={submit}>
+        <label>Password baru<input type="password" autoComplete="new-password" required minLength="8" maxLength="128" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+        <label>Ulangi password<input type="password" autoComplete="new-password" required minLength="8" maxLength="128" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} /></label>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="button button-dark full-button" type="submit" disabled={submitting}>{submitting ? 'Menyimpan…' : 'Simpan password baru'}</button>
+      </form>}
+    </Modal>
+  );
+}
 export function PaymentDialog({ order, onClose, onPaymentResult }) {
   const [message, setMessage] = useState('');
   const startPayment = () => {
