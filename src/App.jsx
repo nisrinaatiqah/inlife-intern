@@ -15,12 +15,12 @@ export default function App() {
   const [toast, setToast] = useState('');
 
   useEffect(() => {
-    if (!paymentConfig.midtransEnabled || !paymentConfig.snapJsUrl || document.querySelector('script[data-ajakmain-snap]')) return;
+    if (!paymentConfig.midtransEnabled || !paymentConfig.snapJsUrl || document.querySelector('script[data-suarakita-snap]')) return;
     const script = document.createElement('script');
     script.src = paymentConfig.snapJsUrl;
     script.async = true;
     script.dataset.clientKey = paymentConfig.midtransClientKey;
-    script.dataset.ajakmainSnap = 'true';
+    script.dataset.suarakitaSnap = 'true';
     document.head.appendChild(script);
   }, [paymentConfig]);
 
@@ -111,7 +111,7 @@ export default function App() {
       <Header voteCount={availableVotes} user={user} onWallet={openWallet} onAuth={requireLogin} onLogout={handleLogout} />
       {error && <div className="api-status" role="status">Backend belum tersambung. Jalankan <code>npm run api</code> di terminal kedua.</div>}
       <main><Hero /><FeaturedVote voteCount={totalVotes} onVote={beginVoting} onBuy={openProducts} onResults={() => setActiveDialog('results')} /><OtherVotes onCardClick={() => showToast('Voting ini akan segera dibuka.')} /><HowItWorks onBuy={openProducts} /></main>
-      <footer><div className="wrap footer-inner"><a className="brand" href="#home"><span className="brand-mark">a<span>✳</span></span><span>ajak<span className="brand-light">main</span></span></a><span>© 2026 AjakMain · Surabaya</span><a href="mailto:halo@inlifesurabaya.com">Butuh bantuan?</a></div></footer>
+      <footer><div className="wrap footer-inner"><a className="brand" href="#home"><span className="brand-mark">a<span>✳</span></span><span>ajak<span className="brand-light">main</span></span></a><span>© 2026 SuaraKita · Surabaya</span><a href="mailto:halo@inlifesurabaya.com">Butuh bantuan?</a></div></footer>
       {activeDialog === 'auth' && <AuthDialog mode={authMode} error={authError} onClose={() => setActiveDialog(null)} onModeChange={(mode) => { setAuthMode(mode); setAuthError(''); }} onSubmit={handleAuth} />}
       {activeDialog === 'product' && <ProductDialog products={products} midtransEnabled={paymentConfig.midtransEnabled} onClose={() => setActiveDialog(null)} onOrder={placeOrder} />}
       {activeDialog === 'payment' && latestOrder && <PaymentDialog order={latestOrder} onClose={() => setActiveDialog(null)} onPaymentResult={checkPaymentWithBackend} />}

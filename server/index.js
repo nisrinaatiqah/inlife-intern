@@ -12,7 +12,7 @@ import {
 const scrypt = promisify(scryptCallback);
 const host = '127.0.0.1';
 const port = Number(process.env.API_PORT || 3002);
-const sessionCookie = 'ajakmain_session';
+const sessionCookie = 'suarakita_session';
 const sandboxSnapUrl = 'https://app.sandbox.midtrans.com/snap/snap.js';
 const sandboxApiUrl = 'https://app.sandbox.midtrans.com/snap/v1/transactions';
 let repositoryReady;
@@ -151,7 +151,7 @@ export async function handleRequest(request, response) {
       if (!request.headers.origin || !expectedOrigin || request.headers.origin !== expectedOrigin) return json(response, 403, { error: 'Origin tidak diizinkan.' });
     }
 
-    if (method === 'GET' && url.pathname === '/api/health') return json(response, 200, { ok: true, service: 'ajakmain-voting-demo', database: process.env.DATABASE_URL ? 'postgresql' : 'local-json', paymentMode: 'midtrans-sandbox' });
+    if (method === 'GET' && url.pathname === '/api/health') return json(response, 200, { ok: true, service: 'suarakita-voting', database: process.env.DATABASE_URL ? 'postgresql' : 'local-json', paymentMode: 'midtrans-sandbox' });
     if (method === 'GET' && url.pathname === '/api/config') return json(response, 200, { midtransEnabled: Boolean(process.env.MIDTRANS_CLIENT_KEY && process.env.MIDTRANS_SERVER_KEY && process.env.MIDTRANS_SIGNATURE_KEY), midtransClientKey: process.env.MIDTRANS_CLIENT_KEY || '', snapJsUrl: sandboxSnapUrl, sandbox: true });
 
     if (method === 'POST' && url.pathname === '/api/auth/register') {
@@ -179,7 +179,7 @@ export async function handleRequest(request, response) {
       const email = String(body.email || '').trim().toLowerCase();
       const password = String(body.password || '');
       const user = await findUserByEmail(email);
-      const candidateHash = user ? await passwordDigest(password, user.passwordSalt) : await passwordDigest(password || 'invalid', 'ajakmain-invalid-user-salt');
+      const candidateHash = user ? await passwordDigest(password, user.passwordSalt) : await passwordDigest(password || 'invalid', 'suarakita-invalid-user-salt');
       const storedHash = user?.passwordHash || '0'.repeat(candidateHash.length);
       const candidateBuffer = Buffer.from(candidateHash, 'hex');
       const storedBuffer = Buffer.from(storedHash, 'hex');
@@ -259,5 +259,5 @@ export async function handleRequest(request, response) {
 const runningFile = process.argv[1] ? path.resolve(fileURLToPath(import.meta.url)).toLowerCase() === path.resolve(process.argv[1]).toLowerCase() : false;
 if (runningFile) {
   const server = http.createServer(handleRequest);
-  server.listen(port, host, () => console.log(`AjakMain API berjalan di http://${host}:${port}`));
+  server.listen(port, host, () => console.log(`SuaraKita API berjalan di http://${host}:${port}`));
 }

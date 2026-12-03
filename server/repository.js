@@ -8,7 +8,8 @@ let pool;
 let ready;
 
 function getPool() {
-  if (!pool) pool = new Pool({ connectionString: databaseUrl, ssl: process.env.PGSSL === 'disable' ? false : true, max: process.env.VERCEL ? 1 : 5 });
+  const ssl = process.env.PGSSL === 'disable' ? false : process.env.PGSSL === 'require' ? { rejectUnauthorized: false } : true;
+  if (!pool) pool = new Pool({ connectionString: databaseUrl, ssl, max: process.env.VERCEL ? 1 : 5 });
   return pool;
 }
 
@@ -146,7 +147,7 @@ export async function getMe(userId) {
     const balance = store.ledger.filter((entry) => entry.userId === userId).reduce((sum, item) => sum + item.amount, 0);
     const orders = store.orders.filter((order) => order.userId === userId).map((order) => {
       const product = store.products.find((item) => item.id === order.productId);
-      return { ...order, productName: product?.name || 'Produk AjakMain', price: product?.price || 0 };
+      return { ...order, productName: product?.name || 'Produk SuaraKita', price: product?.price || 0 };
     }).reverse();
     return { user: user && { id: user.id, fullName: user.fullName, email: user.email }, availableVotes: balance, orders };
   }
@@ -188,7 +189,7 @@ export async function findOrder(orderId) {
   const store = readStore();
   const order = store.orders.find((item) => item.id === orderId);
   const product = store.products.find((item) => item.id === order?.productId);
-  return order ? { ...order, productName: product?.name || 'Produk AjakMain', price: product?.price || 0 } : null;
+  return order ? { ...order, productName: product?.name || 'Produk SuaraKita', price: product?.price || 0 } : null;
 }
 
 export async function updatePaymentStatus(orderId, status, transactionId, payload) {

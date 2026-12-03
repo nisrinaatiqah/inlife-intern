@@ -28,7 +28,7 @@ export default function Header({ voteCount, user, onWallet, onAuth, onLogout }) 
 
   return (
     <header className="topbar">
-      <a className="brand" href="#home" aria-label="AjakMain beranda"><span className="brand-mark">a<span>✳</span></span><span>ajak<span className="brand-light">main</span></span></a>
+      <a className="brand" href="#home" aria-label="SuaraKita beranda"><span className="brand-mark">s<span>✳</span></span><span>suara<span className="brand-light">kita</span></span></a>
       <nav className="desktop-nav" aria-label="Navigasi utama">
         <a className={`nav-link${activeSection === 'home' ? ' active' : ''}`} href="#home" aria-current={activeSection === 'home' ? 'page' : undefined}>Beranda</a><a className={`nav-link${activeSection === 'voting' ? ' active' : ''}`} href="#voting" aria-current={activeSection === 'voting' ? 'page' : undefined}>Voting</a><a className={`nav-link${activeSection === 'cara-kerja' ? ' active' : ''}`} href="#cara-kerja" aria-current={activeSection === 'cara-kerja' ? 'page' : undefined}>Cara kerja</a>
       </nav>

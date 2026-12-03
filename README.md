@@ -1,4 +1,4 @@
-# AjakMain Voting Demo
+# SuaraKita Voting Demo
 
 Web voting mandiri berbasis React + Vite dengan API Node.js. Backend mendukung pendaftaran/masuk, pesanan, saldo suara, pencatatan voting, PostgreSQL untuk production, dan checkout Midtrans Sandbox.
 
