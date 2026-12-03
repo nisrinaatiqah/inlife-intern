@@ -1,0 +1,124 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import Header from './components/Header.jsx';
+import Hero from './components/Hero.jsx';
+import HowItWorks from './components/HowItWorks.jsx';
+import { FeaturedVote, OtherVotes } from './components/VotingSections.jsx';
+import { AuthDialog, PaymentDialog, ProductDialog, ResultsDialog, VoteDialog, WalletDialog } from './components/Dialogs.jsx';
+import { useVotingWallet } from './hooks/useVotingWallet.js';
+
+export default function App() {
+  const { user, availableVotes, orders, products, voting, paymentConfig, loading, error, refresh, authenticate, logout, orderProduct, refreshOrder, markOrderReceived, castVote } = useVotingWallet();
+  const [activeDialog, setActiveDialog] = useState(null);
+  const [authMode, setAuthMode] = useState('login');
+  const [authError, setAuthError] = useState('');
+  const [latestOrder, setLatestOrder] = useState(null);
+  const [toast, setToast] = useState('');
+
+  useEffect(() => {
+    if (!paymentConfig.midtransEnabled || !paymentConfig.snapJsUrl || document.querySelector('script[data-ajakmain-snap]')) return;
+    const script = document.createElement('script');
+    script.src = paymentConfig.snapJsUrl;
+    script.async = true;
+    script.dataset.clientKey = paymentConfig.midtransClientKey;
+    script.dataset.ajakmainSnap = 'true';
+    document.head.appendChild(script);
+  }, [paymentConfig]);
+
+  const showToast = (message) => {
+    setToast(message);
+    window.clearTimeout(showToast.timer);
+    showToast.timer = window.setTimeout(() => setToast(''), 3200);
+  };
+
+  const resultVotes = useMemo(() => voting.categories.flatMap((category) => category.candidates.map((candidate) => ({
+    id: `${category.id}-${candidate.id}`,
+    name: candidate.name,
+    emoji: candidate.emoji || '✳',
+    count: candidate.votes,
+  }))), [voting.categories]);
+  const totalVotes = resultVotes.reduce((sum, item) => sum + item.count, 0);
+
+  const requireLogin = () => {
+    setAuthError('');
+    setActiveDialog('auth');
+  };
+  const beginVoting = () => {
+    if (loading) return;
+    if (error) { showToast('Backend belum tersambung. Jalankan server API lokal.'); return; }
+    if (!user) { requireLogin(); return; }
+    if (availableVotes < 1) { setActiveDialog('product'); return; }
+    setActiveDialog('vote');
+  };
+  const openProducts = () => user ? setActiveDialog('product') : requireLogin();
+  const openWallet = () => user ? setActiveDialog('wallet') : requireLogin();
+
+  const placeOrder = async (productId) => {
+    try {
+      const result = await orderProduct(productId);
+      setLatestOrder({ ...result.order, snapToken: result.token, snapRedirectUrl: result.redirectUrl });
+      setActiveDialog('payment');
+    } catch (caught) { showToast(caught.message); }
+  };
+  const payAgain = (order) => {
+    setLatestOrder(order);
+    setActiveDialog('payment');
+  };
+  const receiveOrder = async (orderId) => {
+    try {
+      await markOrderReceived(orderId);
+      showToast('Bonus suara sudah masuk ke saldo.');
+    } catch (caught) { showToast(caught.message); }
+  };
+  const submitVote = async (category, candidate, amount) => {
+    try {
+      await castVote(category, candidate, amount);
+      setActiveDialog(null);
+      showToast(`${amount} suara berhasil dikirim.`);
+    } catch (caught) { showToast(caught.message); }
+  };
+  const handleAuth = async (form) => {
+    try {
+      await authenticate(authMode, form);
+      setActiveDialog(null);
+      setAuthError('');
+      showToast(authMode === 'register' ? 'Akun berhasil dibuat.' : 'Berhasil masuk.');
+    } catch (caught) { setAuthError(caught.message); }
+  };
+  const handleLogout = async () => {
+    try { await logout(); showToast('Kamu sudah keluar.'); }
+    catch (caught) { showToast(caught.message); }
+  };
+  const checkPaymentWithBackend = async () => {
+    if (!latestOrder) return;
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      try {
+        const order = await refreshOrder(latestOrder.id);
+        if (order.paymentStatus !== 'pending') {
+          await refresh();
+          setLatestOrder((current) => ({ ...current, ...order }));
+          showToast(order.paymentStatus === 'paid' ? 'Pembayaran terkonfirmasi. Konfirmasi pesanan diterima untuk mendapat suara.' : `Status pembayaran: ${order.paymentStatus}.`);
+          return;
+        }
+      } catch { /* Webhook may still be processing; the wallet remains the source of truth. */ }
+      await new Promise((resolve) => window.setTimeout(resolve, 1500));
+    }
+    await refresh().catch(() => {});
+    showToast('Status masih diproses. Cek kembali di dompet suara.');
+  };
+
+  return (
+    <>
+      <Header voteCount={availableVotes} user={user} onWallet={openWallet} onAuth={requireLogin} onLogout={handleLogout} />
+      {error && <div className="api-status" role="status">Backend belum tersambung. Jalankan <code>npm run api</code> di terminal kedua.</div>}
+      <main><Hero /><FeaturedVote voteCount={totalVotes} onVote={beginVoting} onBuy={openProducts} onResults={() => setActiveDialog('results')} /><OtherVotes onCardClick={() => showToast('Voting ini akan segera dibuka.')} /><HowItWorks onBuy={openProducts} /></main>
+      <footer><div className="wrap footer-inner"><a className="brand" href="#home"><span className="brand-mark">a<span>✳</span></span><span>ajak<span className="brand-light">main</span></span></a><span>© 2026 AjakMain · Surabaya</span><a href="mailto:halo@inlifesurabaya.com">Butuh bantuan?</a></div></footer>
+      {activeDialog === 'auth' && <AuthDialog mode={authMode} error={authError} onClose={() => setActiveDialog(null)} onModeChange={(mode) => { setAuthMode(mode); setAuthError(''); }} onSubmit={handleAuth} />}
+      {activeDialog === 'product' && <ProductDialog products={products} midtransEnabled={paymentConfig.midtransEnabled} onClose={() => setActiveDialog(null)} onOrder={placeOrder} />}
+      {activeDialog === 'payment' && latestOrder && <PaymentDialog order={latestOrder} onClose={() => setActiveDialog(null)} onPaymentResult={checkPaymentWithBackend} />}
+      {activeDialog === 'vote' && <VoteDialog availableVotes={availableVotes} categories={voting.categories} onClose={() => setActiveDialog(null)} onSubmit={submitVote} />}
+      {activeDialog === 'wallet' && <WalletDialog availableVotes={availableVotes} orders={orders} onClose={() => setActiveDialog(null)} onReceive={receiveOrder} onPay={payAgain} />}
+      {activeDialog === 'results' && <ResultsDialog categories={voting.categories} onClose={() => setActiveDialog(null)} />}
+      <div className={`toast ${toast ? 'show' : ''}`} role="status" aria-live="polite">{toast}</div>
+    </>
+  );
+}

@@ -1,0 +1,7 @@
+import React from 'react';
+
+export default function HowItWorks({ onBuy }) {
+  return (
+    <><section className="how-section" id="cara-kerja"><div className="wrap how-inner"><div className="how-title"><div className="eyebrow">MUDAH BANGET</div><h2>Dari belanja<br />sampai memilih.</h2><p>Bonus suara dari produk masuk setelah pesanan diterima.</p><button className="button button-dark" onClick={() => document.getElementById('voting').scrollIntoView({ behavior: 'smooth' })}>Cari voting <span>↗</span></button></div><div className="steps"><article className="step"><span className="step-no">01</span><div className="step-icon">◎</div><h3>Pilih produk</h3><p>Produk tertentu memberikan bonus suara untuk voting.</p></article><article className="step"><span className="step-no">02</span><div className="step-icon">✓</div><h3>Terima pesanan</h3><p>Suara bonus ditambahkan ke saldo setelah pesanan diterima.</p></article><article className="step"><span className="step-no">03</span><div className="step-icon">✳</div><h3>Pilih favoritmu</h3><p>Bagikan saldo suara ke kandidat yang kamu dukung.</p></article></div></div></section><section className="cta wrap"><div className="cta-copy"><div className="eyebrow">SUARA DARI BELANJA</div><h2>Belanja, lalu ikut memilih.</h2><p>Bonus suara produk tersedia di dompet setelah pesanan diterima.</p></div><button className="button button-dark" onClick={onBuy}>Lihat produk <span>→</span></button><span className="cta-flower">✳</span></section></>
+  );
+}
