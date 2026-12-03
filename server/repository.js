@@ -8,7 +8,7 @@ let pool;
 let ready;
 
 function getPool() {
-  if (!pool) pool = new Pool({ connectionString: databaseUrl, ssl: process.env.PGSSL === 'disable' ? false : true, max: 5 });
+  if (!pool) pool = new Pool({ connectionString: databaseUrl, ssl: process.env.PGSSL === 'disable' ? false : true, max: process.env.VERCEL ? 1 : 5 });
   return pool;
 }
 
