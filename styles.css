@@ -40,13 +40,13 @@ body{font-size:16px}
 .wallet-empty{font-size:14px}
 .wallet-item small,.wallet-item button{font-size:12px}
 .fine-print{font-size:12px}
-.hero-art{animation:soft-appear .75s both}
+.hero-art{animation:none}
 .art-ticket{animation:ticket-float 5.5s ease-in-out infinite}
 .art-sun{animation:sun-breathe 6s ease-in-out infinite alternate}
 .art-orbit{animation:orbit-turn 30s linear infinite}
 .chip-vote{animation:chip-hover 4.2s ease-in-out infinite}
 .chip-heart{animation:chip-hover 3.6s ease-in-out infinite reverse}
-.featured-vote,.mini-card,.step{animation:soft-appear .65s both}
+.featured-vote,.mini-card{animation:soft-appear .65s both}
 .mini-card:nth-child(2){animation-delay:.1s}
 .mini-card:nth-child(3){animation-delay:.2s}
 .featured-vote{transition:transform .25s ease,box-shadow .25s ease}

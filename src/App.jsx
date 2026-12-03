@@ -1,10 +1,14 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { LazyMotion } from 'motion/react';
 import Header from './components/Header.jsx';
 import Hero from './components/Hero.jsx';
 import HowItWorks from './components/HowItWorks.jsx';
 import { FeaturedVote, OtherVotes } from './components/VotingSections.jsx';
 import { AuthDialog, PaymentDialog, ProductDialog, ResultsDialog, VoteDialog, WalletDialog } from './components/Dialogs.jsx';
 import { useVotingWallet } from './hooks/useVotingWallet.js';
+
+const ScrollExperience = lazy(() => import('./components/ScrollExperience.jsx'));
+const loadMotionFeatures = () => import('./lib/motionFeatures.js').then((module) => module.default);
 
 export default function App() {
   const { user, availableVotes, orders, products, voting, paymentConfig, loading, error, refresh, authenticate, logout, orderProduct, refreshOrder, markOrderReceived, castVote } = useVotingWallet();
@@ -107,7 +111,9 @@ export default function App() {
   };
 
   return (
+    <LazyMotion features={loadMotionFeatures} strict>
     <>
+      <Suspense fallback={null}><ScrollExperience /></Suspense>
       <Header voteCount={availableVotes} user={user} onWallet={openWallet} onAuth={requireLogin} onLogout={handleLogout} />
       {error && <div className="api-status" role="status">Backend belum tersambung. Jalankan <code>npm run api</code> di terminal kedua.</div>}
       <main><Hero /><FeaturedVote voteCount={totalVotes} onVote={beginVoting} onBuy={openProducts} onResults={() => setActiveDialog('results')} /><OtherVotes onCardClick={() => showToast('Voting ini akan segera dibuka.')} /><HowItWorks onBuy={openProducts} /></main>
@@ -120,5 +126,6 @@ export default function App() {
       {activeDialog === 'results' && <ResultsDialog categories={voting.categories} onClose={() => setActiveDialog(null)} />}
       <div className={`toast ${toast ? 'show' : ''}`} role="status" aria-live="polite">{toast}</div>
     </>
+    </LazyMotion>
   );
 }
